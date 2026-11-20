@@ -112,5 +112,9 @@ return [
     'The row could not be saved.' => 'Satır kaydedilemedi.',
     'The selected group was not found.' => 'Seçilen grup bulunamadı.',
     'The selected role was not found.' => 'Seçilen rol bulunamadı.',
+    'Password must be at least {min} characters.' => 'Şifre en az {min} karakter olmalı.',
+    'Password must be at most {max} characters.' => 'Şifre en fazla {max} karakter olabilir.',
+    'This password is too easy to guess. Use a longer phrase or mix different words.' => 'Bu şifre kolay tahmin edilir. Daha uzun bir ifade kullanın ya da farklı kelimeleri birleştirin.',
+    'The password must not contain your username or email address.' => 'Şifre kullanıcı adınızı ya da e-posta adresinizi içermemeli.',
 
 ];

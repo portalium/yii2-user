@@ -136,8 +136,9 @@ class UserImporter
             $result['errors'][] = ['line' => $line, 'message' => Module::t('A username and a valid email are required.')];
             return;
         }
-        if ($password !== '' && mb_strlen($password) < 6) {
-            $result['errors'][] = ['line' => $line, 'message' => Module::t('Password should contain at least 6 characters.')];
+        $passwordError = $password === '' ? null : PasswordPolicy::check($password, [$username, $email]);
+        if ($passwordError !== null) {
+            $result['errors'][] = ['line' => $line, 'message' => $passwordError];
             return;
         }
         if (User::find()->where(['or', ['username' => $username], ['email' => $email]])->exists()) {
