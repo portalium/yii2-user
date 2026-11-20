@@ -83,35 +83,35 @@ class UsersController extends RestActiveController
         switch ($action->id) {
             case 'view':
                 if (!Yii::$app->user->can('userApiDefaultView') && !Yii::$app->user->can('userApiDefaultViewOwn', ['model' => $model])) {
-                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to view this menu.'));
+                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to view this user.'));
                 }
                 break;
             case 'create':
                 if (!Yii::$app->user->can('userApiDefaultCreate')) {
-                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to create this menu.'));
+                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to create a user.'));
                 }
                 break;
             case 'update':
                 if (!Yii::$app->user->can('userApiDefaultUpdate') && !Yii::$app->user->can('userApiDefaultUpdateOwn', ['model' => $model])) {
-                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to update this menu.'));
+                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to update this user.'));
                 }
                 break;
             case 'delete-options':
                 // Returns every username as a transfer target; only the global delete permission may see it.
                 if (!Yii::$app->user->can('userApiDefaultDelete')) {
-                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to delete this menu.'));
+                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to delete this user.'));
                 }
                 break;
             case 'delete':
                 if (!Yii::$app->user->can('userApiDefaultDelete') && !Yii::$app->user->can('userApiDefaultDeleteOwn', ['model' => $model])) {
-                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to delete this menu.'));
+                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to delete this user.'));
                 }
                 break;
-            case 'search-username':
-                break;//TODO: Dont think this needs a special permission but leaving it like this dosent feel right either
             default:
+                // index, search-username and any action added later: the list permission (pentest 2026-11-13
+                // finding 17: search-username had no check at all)
                 if (!Yii::$app->user->can('userApiDefaultIndex') && !Yii::$app->user->can('userApiDefaultIndexOwn')) {
-                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to delete this menu.'));
+                    throw new \yii\web\ForbiddenHttpException(Module::t('You do not have permission to list users.'));
                 }
                 break;
         }
@@ -235,7 +235,7 @@ class UsersController extends RestActiveController
         ->andWhere(['status' => User::STATUS_ACTIVE])
         ->asArray();
 
-        $dataprovider = new ActiveDataProvider([
+        $dataprovider = new \yii\data\ActiveDataProvider([
             'query' => $query,
             'key' => 'username',
             'pagination' => [
