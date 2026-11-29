@@ -33,13 +33,18 @@ class UserDeleter
     /** @var callable[]|null jobs to run after commit while a delete is in progress; null = no delete running */
     private static ?array $afterCommit = null;
 
-    public static function delete(int $idUser, array $deleteModules = [], ?int $defaultUser = null): void
+    /**
+     * @param bool $ownAccount true when the signed-in user is deleting their own account (in-app account
+     *                         deletion); otherwise deleting yourself is refused, so an admin can't remove their
+     *                         own account by mistake from the user list.
+     */
+    public static function delete(int $idUser, array $deleteModules = [], ?int $defaultUser = null, bool $ownAccount = false): void
     {
         $user = User::findOne($idUser);
         if ($user === null) {
             throw new UserDeleteException(Module::t('The requested page does not exist.'));
         }
-        if (Yii::$app->has('user') && !Yii::$app->user->isGuest && (int) Yii::$app->user->id === $idUser) {
+        if (!$ownAccount && Yii::$app->has('user') && !Yii::$app->user->isGuest && (int) Yii::$app->user->id === $idUser) {
             throw new UserDeleteException(Module::t('You cannot delete your own account.'));
         }
         self::assertNotLastAdmin($idUser);
