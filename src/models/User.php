@@ -24,6 +24,10 @@ class User extends ActiveRecord implements IdentityInterface
 
     const IS_VIRTUAL_FALSE = 0;
     const IS_VIRTUAL_TRUE = 1;
+
+    /** True only while verifySmsPhone() saves a number that was just confirmed by SMS. */
+    private $smsVerificationConfirmed = false;
+
     /**
      * {@inheritdoc}
      */
@@ -324,11 +328,39 @@ class User extends ActiveRecord implements IdentityInterface
             $this->access_token = Yii::$app->security->generateRandomString(40);
         }
 
-        if (!$insert && $this->isAttributeChanged('tel_no')) {
+        if (!$insert && $this->isAttributeChanged('tel_no') && !$this->smsVerificationConfirmed) {
             $this->sms_verified = self::SMS_NOT_VERIFY;
         }
 
         return true;
+    }
+
+    /**
+     * Stores a phone number whose SMS code the user has just confirmed and marks it verified. This is the only
+     * way to set sms_verified: any other change of tel_no resets it (see beforeSave()).
+     *
+     * @param string $phone E.164 number, e.g. +905551234567
+     * @return bool whether the number was valid and saved
+     */
+    public function verifySmsPhone($phone)
+    {
+        if (!is_string($phone) || !preg_match('/^\+[1-9]\d{1,14}\z/', $phone)) {
+            return false;
+        }
+
+        $this->smsVerificationConfirmed = true;
+        $this->tel_no = $phone;
+        $this->sms_verified = self::SMS_VERIFY;
+
+        try {
+            if (!$this->validate(['tel_no'])) {
+                return false;
+            }
+
+            return $this->save(false, ['tel_no', 'sms_verified']);
+        } finally {
+            $this->smsVerificationConfirmed = false;
+        }
     }
 
     public function beforeDelete()
