@@ -123,4 +123,5 @@ return [
     'Type' => 'Tür',
     'Modules' => 'Modüller',
     'Actions' => 'İşlemler',
+    'User cannot be deleted without deleting menu items!' => 'Menü öğeleri silinmeden kullanıcı silinemez!',
 ];
