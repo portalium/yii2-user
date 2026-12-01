@@ -116,5 +116,11 @@ return [
     'Password must be at most {max} characters.' => 'Şifre en fazla {max} karakter olabilir.',
     'This password is too easy to guess. Use a longer phrase or mix different words.' => 'Bu şifre kolay tahmin edilir. Daha uzun bir ifade kullanın ya da farklı kelimeleri birleştirin.',
     'The password must not contain your username or email address.' => 'Şifre kullanıcı adınızı ya da e-posta adresinizi içermemeli.',
-
+    'Create Virtual User' => 'Sanal Kullanıcı Oluştur',
+    'Virtual user has been created' => 'Sanal kullanıcı oluşturuldu',
+    'Virtual' => 'Sanal',
+    'Real' => 'Gerçek',
+    'Type' => 'Tür',
+    'Modules' => 'Modüller',
+    'Actions' => 'İşlemler',
 ];

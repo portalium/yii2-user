@@ -24,11 +24,12 @@ Panel::begin([
         'header' => [
             Html::button(Module::t(''), [
                 'class' => 'fa fa-trash btn btn-danger',
+                'title' => Module::t('Delete'),
                 'id' => 'delete-select',
                 'type' => 'button',
             ]),
             Html::a(Module::t(''), ['create-virtual'], ['class' => 'fa fa-user-secret btn btn-warning', 'title' => Module::t('Create Virtual User')]),
-            Html::a(Module::t(''), ['create'], ['class' => 'fa fa-plus btn btn-success']),
+            Html::a(Module::t(''), ['create'], ['class' => 'fa fa-plus btn btn-success', 'title' => Module::t('Create')]),
         ]
     ]
 ]) ?>
@@ -47,10 +48,10 @@ Panel::begin([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
         'columns' => [
+            ['class' => 'portalium\grid\SerialColumn'],
             [
                 'class' => 'portalium\grid\CheckboxColumn'
             ],
-            ['class' => 'portalium\grid\SerialColumn'],
             'username',
             'first_name',
             'last_name',
@@ -75,13 +76,14 @@ Panel::begin([
             ],
             [
                 'class' => ActionColumn::class,
+                'header' => Module::t('Actions'),
                 'template' => '{view} {update} {assignment} {delete}',
                 'buttons' => [
                     'assignment' => function ($url, $model) {
                         return Html::a(
                             Html::tag('i', '', ['class' => 'fa fa-fw fa-lock']),
                             Url::toRoute(['/rbac/assignment/view', 'id' => $model->id]),
-                            ['class' => 'btn btn-primary btn-xs', 'style' => 'padding: 2px 9px 2px 9px; display: inline-block;']
+                            ['class' => 'btn btn-primary btn-xs', 'title' => Module::t('Assignment'), 'style' => 'padding: 2px 9px 2px 9px; display: inline-block;']
                         );
                     },
                     'delete' => function ($url, $model) {
