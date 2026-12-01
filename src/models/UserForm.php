@@ -66,7 +66,8 @@ class UserForm extends Model
             ['email', 'string', 'max' => 255],
             ['email', 'unique', 'targetClass' => '\portalium\user\models\User', 'message' => Module::t('This email address has already been taken.')],
             ['password', 'required'],
-            ['password', 'string', 'min' => 6],
+            ['password', 'string', 'min' => \portalium\user\components\PasswordPolicy::minLength(), 'max' => \portalium\user\components\PasswordPolicy::MAX_LENGTH],
+            ['password', \portalium\user\components\PasswordPolicy::class],
             ['status', 'safe'],
             ['status', 'in', 'range' => [User::STATUS_ACTIVE, User::STATUS_DELETED, User::STATUS_PASSIVE]],
             ['is_virtual', 'default', 'value' => 0],
@@ -107,6 +108,9 @@ class UserForm extends Model
         $user->access_token = \Yii::$app->security->generateRandomString();
         $user->generateAuthKey();
         $user->is_virtual = $this->is_virtual;
+        if ($this->status !== null && $this->status !== '') {
+            $user->status = (int) $this->status;
+        }
 
         return $user->save() ? $user : null;
     }

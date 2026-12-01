@@ -10,6 +10,7 @@ class Module extends \portalium\base\Module
     const EVENT_USER_GROUP_REMOVE = 'user-group-remove';
     const EVENT_USER_DELETE = 'user-delete';
     const EVENT_USER_DELETE_BEFORE = 'user-delete-before';
+    public const EVENT_USER_ANONYMIZE_BEFORE = 'user-anonymize-before';
 
     public static $description = 'User Management Module';
     public static $name = 'User';
@@ -18,8 +19,17 @@ class Module extends \portalium\base\Module
         [
             'class' => 'yii\rest\UrlRule',
             'controller' => [
-                'user/users'
+                'user/users',
+                'user/group',
             ],
+
+            'extraPatterns' => 
+            [
+                'GET search-username' => 'search-username',
+                'GET search_username' => 'search-username',
+                'GET searchUsername' => 'search-username',
+            ],
+
             'pluralize' => false
         ],
 

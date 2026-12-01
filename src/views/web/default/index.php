@@ -37,6 +37,12 @@ Panel::begin([
 
 
     ?>
+    <?php
+    $signupSource = class_exists(\portalium\auth\components\SignupSource::class);
+    if ($signupSource) {
+        \portalium\auth\components\SignupSource::prefetch(array_map(fn ($m) => $m->id_user, $dataProvider->getModels()));
+    }
+    ?>
     <?= GridView::widget([
         'dataProvider' => $dataProvider,
         'filterModel' => $searchModel,
@@ -59,6 +65,13 @@ Panel::begin([
                 },
                 'filter' => User::getIsVirtualList(),
                 'label' => Module::t('Type'),
+            ],
+            [
+                'label' => $signupSource ? \portalium\auth\Module::t('Signed up with') : '',
+                'value' => fn ($model) => $signupSource ? \portalium\auth\components\SignupSource::label((int) $model->id_user) : '',
+                'visible' => $signupSource,
+                'headerOptions' => ['class' => 'd-none d-lg-table-cell'],
+                'contentOptions' => ['class' => 'd-none d-lg-table-cell'],
             ],
             [
                 'class' => ActionColumn::class,

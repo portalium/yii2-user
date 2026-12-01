@@ -30,6 +30,18 @@ class UserDeleter
         'workspace' => 40,
     ];
 
+    /**
+     * Personal tables of modules that have no `user-anonymize-before` listener (on a real delete they go through
+     * ON DELETE CASCADE): table => user column.
+     */
+    private const PERSONAL_TABLES = [
+        'site_preference' => 'id_user',
+        'notification_notification' => 'id_to',
+        'onboarding_progress' => 'id_user',
+        'tour_progress' => 'id_user',
+        'app_assistant_title' => 'id_user',
+    ];
+
     /** @var callable[]|null jobs to run after commit while a delete is in progress; null = no delete running */
     private static ?array $afterCommit = null;
 
@@ -63,6 +75,7 @@ class UserDeleter
             }
 
             UserGroup::deleteAll(['id_user' => $idUser]);
+            Yii::$app->authManager->revokeAll($idUser);
 
             if ($user->delete() === false) {
                 throw new UserDeleteException(Module::t('Could not delete a record in {table}.', ['table' => 'user_user']));
@@ -77,6 +90,63 @@ class UserDeleter
             $transaction->rollBack();
             Yii::warning($e->getMessage(), __METHOD__);
             throw new UserDeleteException(self::describe($e), 0, $e);
+        } catch (\Throwable $e) {
+            self::$afterCommit = null;
+            $transaction->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * In-app account deletion: the account row is kept and emptied instead of deleted.
+     *
+     * Records the user created in workspaces (apps, flows, datasets, billing rows, logs) keep pointing at the row,
+     * so nothing a workspace relies on disappears. Sign-in data, memberships, roles and other personal records are
+     * deleted: by the modules listening to `user-anonymize-before`, and here for PERSONAL_TABLES. A listener refuses
+     * by throwing UserDeleteException (e.g. the user owns a workspace that has other members); then nothing changes.
+     */
+    public static function anonymize(int $idUser): void
+    {
+        $user = User::findOne($idUser);
+        if ($user === null || (int) $user->status === User::STATUS_DELETED) {
+            throw new UserDeleteException(Module::t('The requested page does not exist.'));
+        }
+        self::assertNotLastAdmin($idUser);
+
+        self::$afterCommit = [];
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            foreach (self::handlerModules(Module::EVENT_USER_ANONYMIZE_BEFORE) as $module) {
+                Event::trigger($module::className(), Module::EVENT_USER_ANONYMIZE_BEFORE, new Event(['payload' => ['id' => $idUser]]));
+            }
+
+            UserGroup::deleteAll(['id_user' => $idUser]);
+            Yii::$app->authManager->revokeAll($idUser);
+            foreach (self::PERSONAL_TABLES as $table => $column) {
+                UserDataHandler::applyTable(UserDataHandler::ACTION_DELETE, '{{%' . $table . '}}', $idUser, null, $column);
+            }
+
+            $security = Yii::$app->security;
+            $placeholder = 'deleted-' . $idUser . '-' . strtolower($security->generateRandomString(8));
+            $user->updateAttributes([
+                'username' => $placeholder,
+                'email' => $placeholder . '@deleted.invalid',
+                'first_name' => null,
+                'last_name' => null,
+                'tel_no' => null,
+                'id_avatar' => null,
+                'auth_key' => $security->generateRandomString(32),
+                'password_hash' => $security->generatePasswordHash($security->generateRandomString(32)),
+                'access_token' => $security->generateRandomString(40),
+                'password_reset_token' => null,
+                'verification_token' => null,
+                'status' => User::STATUS_DELETED,
+            ]);
+
+            $transaction->commit();
+            $jobs = self::$afterCommit;
+            self::$afterCommit = null;
+            self::runAfterOuterCommit($jobs);
         } catch (\Throwable $e) {
             self::$afterCommit = null;
             $transaction->rollBack();
@@ -164,16 +234,16 @@ class UserDeleter
     }
 
     /**
-     * Modules listening to the `user-delete-before` event, in deletion order.
+     * Modules listening to the event (`user-delete-before` by default), in deletion order.
      *
      * @return array<string, \yii\base\Module>
      */
-    public static function handlerModules(): array
+    public static function handlerModules(string $event = Module::EVENT_USER_DELETE_BEFORE): array
     {
         $modules = [];
         foreach (array_keys(Yii::$app->getModules()) as $id) {
             $module = Yii::$app->getModule($id);
-            if ($module !== null && Event::hasHandlers($module::className(), Module::EVENT_USER_DELETE_BEFORE)) {
+            if ($module !== null && Event::hasHandlers($module::className(), $event)) {
                 $modules[$id] = $module;
             }
         }
