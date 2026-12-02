@@ -58,7 +58,7 @@ class ImportController extends WebController
             $users = [];
             $filePath = self::getImportPath() . '/' . $fileName;
             if (!file_exists($filePath)) {
-                Yii::$app->session->addFlash('error', Module::t('File not found: ' . $filePath));
+                Yii::$app->session->addFlash('error', Module::t('File not found: {path}', ['path' => $filePath]));
                 return $this->redirect(['index']);
             }
 
