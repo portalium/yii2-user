@@ -41,7 +41,7 @@ $this->params['breadcrumbs'][] = $this->title;
     if (empty($userNames)) {
         echo Module::t('There is no user in the group.');
     } else {
-        echo Module::t('Users: ') . implode(", ", $userNames);
+        echo Module::t('Users:') . ' ' . implode(", ", $userNames);
     }
     ?>
 <?php Panel::end() ?>

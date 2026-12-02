@@ -3,6 +3,7 @@
 namespace portalium\user\controllers\api;
 
 use Yii;
+use yii\db\Query;
 use yii\validators\EmailValidator;
 use portalium\rest\ActiveController as RestActiveController;
 use portalium\site\Module;
@@ -23,9 +24,9 @@ class UsersController extends RestActiveController
      */
     private const FILTERS = ['username', 'first_name', 'last_name', 'email', 'status', 'is_virtual'];
 
-    /** Attributes an administrator may change; a user editing their own record gets only the first four. */
-    private const ADMIN_FIELDS = ['first_name', 'last_name', 'username', 'email', 'status', 'is_virtual'];
-    private const OWN_FIELDS = ['first_name', 'last_name', 'username', 'email'];
+    /** Attributes an administrator may change; a user editing their own record cannot change status or is_virtual. */
+    private const ADMIN_FIELDS = ['first_name', 'last_name', 'username', 'email', 'id_avatar', 'status', 'is_virtual'];
+    private const OWN_FIELDS = ['first_name', 'last_name', 'username', 'email', 'id_avatar'];
 
     public function actions()
     {
@@ -143,7 +144,12 @@ class UsersController extends RestActiveController
         $user = User::findOne($id);
         $fields = Yii::$app->user->can('userApiDefaultUpdate') ? self::ADMIN_FIELDS : self::OWN_FIELDS;
         $values = array_intersect_key(Yii::$app->getRequest()->getBodyParams(), array_flip($fields));
-        $user->setAttributes(array_map(static fn ($value) => is_string($value) ? trim($value) : $value, $values));
+        $values = array_map(static fn ($value) => is_string($value) ? trim($value) : $value, $values);
+        if (array_key_exists('id_avatar', $values) && empty($values['id_avatar'])) {
+            // An empty value removes the photo.
+            $values['id_avatar'] = null;
+        }
+        $user->setAttributes($values);
 
         if (array_key_exists('username', $values) && (string) $user->username === '') {
             $user->addError('username', UserModule::t('Username cannot be blank.'));
@@ -161,6 +167,7 @@ class UsersController extends RestActiveController
             }
         }
 
+        $this->assertAvatarBelongsToUser($user);
         $this->assertCanBeClosed($user);
 
         if ($user->hasErrors() || !$user->save()) {
@@ -168,6 +175,39 @@ class UsersController extends RestActiveController
         }
 
         return $user;
+    }
+
+    /**
+     * A new avatar must be a file owned by the user being edited (not by the caller: an administrator may edit
+     * someone else). Storage is read with a plain query because yii2-user does not depend on yii2-storage.
+     * The stored mime_type is not checked: it is a yii2-storage code guessed from the extension, so images such
+     * as webp or heic are stored as "other" and could not be told apart.
+     */
+    private function assertAvatarBelongsToUser(User $user): void
+    {
+        $avatar = $user->id_avatar;
+        if ($avatar === null || !$user->isAttributeChanged('id_avatar', false)) {
+            return;
+        }
+        if (filter_var($avatar, FILTER_VALIDATE_INT) === false) {
+            // Not a number: the model's integer rule reports it.
+            return;
+        }
+
+        $table = Yii::$app->db->getTableSchema('{{%storage_storage}}');
+        $owned = false;
+        if ($table !== null) {
+            $query = (new Query())
+                ->from('{{%storage_storage}}')
+                ->where(['id_storage' => (int) $avatar, 'id_user' => $user->id_user]);
+            if ($table->getColumn('type') !== null) {
+                $query->andWhere(['type' => 'file']);
+            }
+            $owned = $query->exists();
+        }
+        if (!$owned) {
+            $user->addError('id_avatar', UserModule::t('The avatar must be one of your own files.'));
+        }
     }
 
     /**
