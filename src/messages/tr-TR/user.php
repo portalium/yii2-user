@@ -124,4 +124,5 @@ return [
     'Modules' => 'Modüller',
     'Actions' => 'İşlemler',
     'User cannot be deleted without deleting menu items!' => 'Menü öğeleri silinmeden kullanıcı silinemez!',
+    'The avatar must be one of your own files.' => 'Profil fotoğrafı kendi dosyalarınızdan biri olmalı.',
 ];
