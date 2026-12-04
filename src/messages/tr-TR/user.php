@@ -156,4 +156,5 @@ return [
     'Sorry you are not allowed to Update User' => 'Üzgünüz, kullanıcıyı güncelleme yetkiniz yok.',
     'Sorry you are not allowed to delete User' => 'Üzgünüz, kullanıcıyı silme yetkiniz yok.',
     'You are not allowed to access this page.' => 'Bu sayfaya erişim yetkiniz yok.',
+    'Change your email with your password and a code sent to the new address.' => 'E-postanızı şifrenizle ve yeni adrese gönderilen kodla değiştirin.',
 ];

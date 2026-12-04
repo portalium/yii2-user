@@ -26,7 +26,8 @@ class UsersController extends RestActiveController
 
     /** Attributes an administrator may change; a user editing their own record cannot change status or is_virtual. */
     private const ADMIN_FIELDS = ['first_name', 'last_name', 'username', 'email', 'id_avatar', 'status', 'is_virtual'];
-    private const OWN_FIELDS = ['first_name', 'last_name', 'username', 'email', 'id_avatar'];
+    /** email is absent: a user changes their own address with password + code (auth/default/request-email-change). */
+    private const OWN_FIELDS = ['first_name', 'last_name', 'username', 'id_avatar'];
 
     public function actions()
     {
@@ -142,8 +143,14 @@ class UsersController extends RestActiveController
     public function actionUpdate($id)
     {
         $user = User::findOne($id);
-        $fields = Yii::$app->user->can('userApiDefaultUpdate') ? self::ADMIN_FIELDS : self::OWN_FIELDS;
-        $values = array_intersect_key(Yii::$app->getRequest()->getBodyParams(), array_flip($fields));
+        $admin = Yii::$app->user->can('userApiDefaultUpdate');
+        $body = Yii::$app->getRequest()->getBodyParams();
+        // Clients that send the whole profile back keep working as long as the address is unchanged.
+        if (!$admin && isset($body['email']) && is_string($body['email']) && strcasecmp(trim($body['email']), (string) $user->email) !== 0) {
+            $user->addError('email', UserModule::t('Change your email with your password and a code sent to the new address.'));
+            return $this->modelError($user);
+        }
+        $values = array_intersect_key($body, array_flip($admin ? self::ADMIN_FIELDS : self::OWN_FIELDS));
         $values = array_map(static fn ($value) => is_string($value) ? trim($value) : $value, $values);
         if (array_key_exists('id_avatar', $values) && empty($values['id_avatar'])) {
             // An empty value removes the photo.
